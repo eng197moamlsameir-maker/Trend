@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ترند - تحدي البطاقات</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #0b0c18;
+      --bg-mid: #171630;
+      --surface: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.11);
+      --p1: #00d4ff;
+      --p2: #ff3e6c;
+      --ok: #10b981;
+      --bad: #ef4444;
+      --gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 0%, #1e1b4b 0%, var(--bg-mid) 40%, var(--bg-deep) 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: linear-gradient(180deg, rgba(16, 17, 37, 0.72) 0%, rgba(11, 12, 24, 0.92) 100%);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 16px 0;
+      }
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+    }
+
+    .glass {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .glow-p1 {
+      border-color: rgba(0, 212, 255, 0.85) !important;
+      box-shadow: 0 0 18px rgba(0, 212, 255, 0.28);
+    }
+
+    .glow-p2 {
+      border-color: rgba(255, 62, 108, 0.85) !important;
+      box-shadow: 0 0 18px rgba(255, 62, 108, 0.28);
+    }
+
+    .glow-gold {
+      border-color: rgba(251, 191, 36, 0.85) !important;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.3);
+    }
+
+    /* 3D Card Flip */
+    .card-scene {
+      perspective: 1200px;
+      width: 100%;
+    }
+
+    .card-3d {
+      position: relative;
+      width: 100%;
+      min-height: 295px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 24px;
+    }
+
+    .card-front {
+      position: relative;
+      min-height: 295px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(0, 212, 255, 0.2), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(255, 62, 108, 0.22), transparent 55%),
+        linear-gradient(145deg, #1b1d3b 0%, #101226 100%);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .card-front::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 16px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+
+    .card-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, #1a1d39 0%, #12142b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px;
+    }
+
+    .card-3d.is-flipped .card-back {
+      position: relative;
+    }
+
+    .card-3d.is-flipped .card-front {
+      position: absolute;
+      inset: 0;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    .pulse-soft {
+      animation: pulseSoft 1.8s ease-in-out infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: right;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.96rem;
+      line-height: 1.35;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-correct {
+      background: rgba(16, 185, 129, 0.22) !important;
+      border-color: #10b981 !important;
+      color: #d1fae5 !important;
+    }
+
+    .option-wrong {
+      background: rgba(239, 68, 68, 0.22) !important;
+      border-color: #ef4444 !important;
+      color: #fee2e2 !important;
+    }
+
+    .option-dim {
+      opacity: 0.55;
+    }
+
+    .topic-chip {
+      border-radius: 16px;
+      padding: 10px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 0.18s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: right;
+    }
+
+    .topic-chip.active {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(255, 62, 108, 0.22));
+      border-color: rgba(0, 212, 255, 0.75);
+      box-shadow: 0 0 16px rgba(0, 212, 255, 0.18);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff 0%, #7c3aed 52%, #ff3e6c 100%);
+      color: #fff;
+      font-weight: 800;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(124, 58, 237, 0.38);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Persistent Top Header -->
+    <header class="sticky top-0 z-30 glass border-t-0 border-x-0 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+             style="background: linear-gradient(135deg, #00d4ff, #ff3e6c); box-shadow: 0 4px 14px rgba(255, 62, 108, 0.35);">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+          </svg>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-lg font-black tracking-tight text-white">ترند</h1>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 whitespace-nowrap">
+              النسخة التجريبية
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">تحدي البطاقات</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sound" type="button" aria-label="كتم أو تشغيل الصوت"
+                class="w-9 h-9 rounded-xl glass flex items-center justify-center text-base hover:bg-white/10 active:scale-95 transition">
+          🔊
+        </button>
+        <button id="btn-open-add" type="button" aria-label="إضافة سؤال جديد" title="إضافة سؤال"
+                class="h-9 px-2.5 rounded-xl glass flex items-center gap-1 text-xs font-bold text-cyan-300 hover:bg-white/10 active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span class="hidden sm:inline">إضافة سؤال</span>
+        </button>
+        <button id="btn-home" type="button" aria-label="الرجوع للرئيسية"
+                class="hidden w-9 h-9 rounded-xl glass flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Screens Container -->
+    <main class="flex-1 px-4 py-4 flex flex-col">
+
+      <!-- ============ HOME SCREEN ============ -->
+      <section id="screen-home" class="flex flex-col gap-4 pop-in">
+        <!-- Hero -->
+        <div class="rounded-3xl p-4 relative overflow-hidden glass"
+             style="background: radial-gradient(circle at 85% 20%, rgba(255,62,108,0.22), transparent 55%), radial-gradient(circle at 15% 85%, rgba(0,212,255,0.2), transparent 55%), rgba(255,255,255,0.04);">
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            متاح الآن • العب فوراً
+          </div>
+          <h2 class="text-2xl font-black text-white leading-snug">
+            أهلاً بيك في <span class="text-transparent bg-clip-text" style="background-image: linear-gradient(90deg, #00d4ff, #ff3e6c);">ترند</span>
+          </h2>
+          <p class="text-sm text-slate-300 mt-1">ألعاب التحدي والترند بمكان واحد — جاهزة للّعب والتحدي ويا أصحابك.</p>
+
+          <!-- Teaser Row -->
+          <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+            <button type="button" data-coming-soon="لعبة مافيا (وضع الراوي)"
+                    class="rounded-2xl p-2.5 text-right bg-black/25 border border-white/10 hover:border-white/25 transition active:scale-[0.98]">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-lg">🕵️</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300">قريباً</span>
+              </div>
+              <div class="text-xs font-extrabold text-white">لعبة مافيا</div>
+              <div class="text-[10px] text-slate-400">4 إلى 10 لاعبين</div>
+            </button>
+
+            <button type="button" data-coming-soon="خمّن الصورة فوق راسك"
+                    class="rounded-2xl p-2.5 text-right bg-black/25 border border-white/10 hover:border-white/25 transition active:scale-[0.98]">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-lg">🤔</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300">قريباً</span>
+              </div>
+              <div class="text-xs font-extrabold text-white">خمّن الصورة فوق راسك</div>
+              <div class="text-[10px] text-slate-400">اسأل نعم أو لا</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Match Setup Card -->
+        <div class="glass rounded-3xl p-4 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-white flex items-center gap-2">
+              <span>🃏</span> إعدادات تحدي البطاقات
+            </h3>
+            <span class="text-[11px] text-slate-400">3 أسئلة لكل لاعب</span>
+          </div>
+
+          <!-- Mode Selector -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-2">وضع اللعب</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="mode-bot" type="button"
+                      class="p-3 rounded-2xl border text-center font-extrabold text-sm transition flex items-center justify-center gap-1.5">
+                <span>🤖</span> ضد الذكاء
+              </button>
+              <button id="mode-friend" type="button"
+                      class="p-3 rounded-2xl border text-center font-extrabold text-sm transition flex items-center justify-center gap-1.5">
+                <span>👥</span> ضد صديق
+              </button>
+            </div>
+          </div>
+
+          <!-- Bot Difficulty -->
+          <div id="difficulty-wrap">
+            <label class="block text-xs font-bold text-slate-300 mb-2">مستوى ترند بوت</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-diff="easy" class="diff-btn py-2 rounded-xl border text-xs font-bold transition">سهل</button>
+              <button type="button" data-diff="medium" class="diff-btn py-2 rounded-xl border text-xs font-bold transition">متوسط</button>
+              <button type="button" data-diff="hard" class="diff-btn py-2 rounded-xl border text-xs font-bold transition">صعب</button>
+            </div>
+          </div>
+
+          <!-- Player Names -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="input-p1" class="block text-[11px] font-bold text-cyan-300 mb-1">اسم اللاعب 1</label>
+              <input id="input-p1" type="text" maxlength="16" placeholder="أنت" value="أنت"
+                     class="w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label for="input-p2" class="block text-[11px] font-bold text-pink-400 mb-1">الخصم</label>
+              <input id="input-p2" type="text" maxlength="16" placeholder="اللاعب 2" value="ترند بوت" disabled
+                     class="w-full rounded-xl bg-black/30 border border-white/15 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-pink-400 disabled:opacity-70" />
+            </div>
+          </div>
+
+          <!-- Topic Selector -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-2">موضوع الجولة</label>
+            <div id="topics-grid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Timer Toggle -->
+          <div class="flex items-center justify-between bg-black/25 border border-white/10 rounded-2xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-base">⏱️</span>
+              <div>
+                <div class="text-xs font-bold text-white">مؤقت السؤال (15 ثانية)</div>
+                <div class="text-[10px] text-slate-400">يضيف حماس وتحدي سريع</div>
+              </div>
+            </div>
+            <button id="btn-timer-toggle" type="button" role="switch" aria-checked="true"
+                    class="w-12 h-7 rounded-full p-1 transition bg-emerald-500 flex items-center justify-start">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <!-- Start CTA -->
+          <button id="btn-start" type="button" class="btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2">
+            <span>ابدأ التحدي</span>
+            <span>🚀</span>
+          </button>
+        </div>
+
+        <!-- Local Stats Bar -->
+        <div class="glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-[11px] text-slate-300">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span>الجولات الملعوبة: <strong id="stat-rounds" class="text-white">0</strong></span>
+            <span>أسئلتك الخاصة: <strong id="stat-custom" class="text-cyan-300">0</strong></span>
+          </div>
+          <button id="btn-reset-stats" type="button" class="text-slate-400 hover:text-rose-400 font-bold underline">
+            تصفير
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ GAMEPLAY SCREEN ============ -->
+      <section id="screen-game" class="hidden flex-col gap-3.5 flex-1">
+        <!-- Scoreboard -->
+        <div class="grid grid-cols-3 gap-2 items-stretch">
+          <!-- P1 Card -->
+          <div id="sb-p1" class="glass rounded-2xl p-2.5 flex flex-col items-center justify-between border transition">
+            <span id="sb-p1-name" class="text-xs font-extrabold text-cyan-300 truncate max-w-full">أنت</span>
+            <div id="sb-p1-score" class="text-2xl font-black text-white leading-none my-1">0</div>
+            <div id="sb-p1-dots" class="flex items-center gap-1 mb-1"></div>
+            <span class="text-[10px] text-slate-400 font-bold">جولات: <strong id="sb-p1-wins" class="text-slate-200">0</strong></span>
+          </div>
+
+          <!-- Round Info Center -->
+          <div class="glass rounded-2xl p-2 flex flex-col items-center justify-center text-center gap-1">
+            <span id="sb-round" class="text-[11px] font-black text-amber-300">الجولة 1</span>
+            <span id="sb-topic" class="text-[11px] font-bold text-white bg-white/10 px-2 py-0.5 rounded-full max-w-full truncate">🦁 حيوانات</span>
+            <span id="sb-progress" class="text-[10px] text-slate-300 font-bold">سؤال 1 من 3</span>
+          </div>
+
+          <!-- P2 Card -->
+          <div id="sb-p2" class="glass rounded-2xl p-2.5 flex flex-col items-center justify-between border transition">
+            <span id="sb-p2-name" class="text-xs font-extrabold text-pink-400 truncate max-w-full">ترند بوت</span>
+            <div id="sb-p2-score" class="text-2xl font-black text-white leading-none my-1">0</div>
+            <div id="sb-p2-dots" class="flex items-center gap-1 mb-1"></div>
+            <span class="text-[10px] text-slate-400 font-bold">جولات: <strong id="sb-p2-wins" class="text-slate-200">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Turn Banner -->
+        <div id="turn-banner" class="rounded-2xl px-3.5 py-2.5 glass border text-center font-extrabold text-sm flex items-center justify-center gap-2 transition">
+          <span id="turn-text">دورك — اسحب بطاقتك!</span>
+        </div>
+
+        <!-- 3D Question Card -->
+        <div class="card-scene flex-1 flex flex-col justify-start">
+          <div id="card-3d" class="card-3d">
+            <!-- Face Down -->
+            <div id="card-front" class="card-face card-front p-6 text-center select-none">
+              <div id="deck-emoji" class="text-5xl mb-3 drop-shadow">🦁</div>
+              <div class="text-2xl font-black tracking-wide text-transparent bg-clip-text mb-1"
+                   style="background-image: linear-gradient(90deg, #00d4ff, #fbbf24, #ff3e6c);">
+                ترند
+              </div>
+              <div id="deck-topic-name" class="text-xs font-bold text-slate-300 mb-5">بطاقة التحدي</div>
+              <div id="deck-prompt" class="pulse-soft inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-sm font-extrabold text-white">
+                <span>👆</span> اضغط لسحب البطاقة
+              </div>
+            </div>
+
+            <!-- Face Up -->
+            <div id="card-back" class="card-face card-back">
+              <div>
+                <!-- Card top meta + timer -->
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <span id="q-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-cyan-300">
+                    سؤال 1
+                  </span>
+                  <div id="timer-pill" class="flex items-center gap-1 text-xs font-black text-amber-300">
+                    <span>⏱️</span>
+                    <span id="timer-sec">15</span>
+                  </div>
+                </div>
+
+                <!-- Timer bar -->
+                <div id="timer-bar-wrap" class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-3.5">
+                  <div id="timer-bar" class="h-full rounded-full transition-all duration-100"
+                       style="width: 100%; background: linear-gradient(90deg, #10b981, #fbbf24, #ef4444);"></div>
+                </div>
+
+                <!-- Question Text -->
+                <h3 id="q-text" class="text-base sm:text-[17px] font-extrabold text-white leading-relaxed mb-4">
+                  نص السؤال يظهر هنا
+                </h3>
+
+                <!-- Options -->
+                <div id="q-options" class="flex flex-col gap-2.5"></div>
+              </div>
+
+              <!-- Feedback Pill -->
+              <div id="q-feedback" class="hidden mt-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center pop-in"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tie-Breaker Prompt Banner -->
+        <div id="tie-banner" class="hidden glass glow-gold rounded-3xl p-4 text-center flex-col gap-3 pop-in">
+          <div class="text-2xl">⚡</div>
+          <h3 class="text-lg font-black text-amber-300">تعادل! تبون سؤال ذهبي فاصل؟</h3>
+          <p class="text-xs text-slate-300">سؤال إضافي واحد لكل لاعب حتى ينحسم الفائز!</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-golden-yes" type="button"
+                    class="py-3 rounded-2xl font-extrabold text-sm text-slate-950 bg-amber-400 hover:bg-amber-300 active:scale-95 transition">
+              سؤال ذهبي فاصل ⚡
+            </button>
+            <button id="btn-golden-no" type="button"
+                    class="py-3 rounded-2xl font-bold text-sm glass text-slate-200 hover:bg-white/10 active:scale-95 transition">
+              احتسابها تعادل
+            </button>
+          </div>
+        </div>
+
+        <!-- Next Turn Button -->
+        <button id="btn-next-turn" type="button"
+                class="hidden btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 pop-in">
+          <span id="next-turn-label">البطاقة التالية</span>
+          <span>⬅️</span>
+        </button>
+      </section>
+
+      <!-- ============ ROUND END SCREEN ============ -->
+      <section id="screen-end" class="hidden flex-col gap-4 flex-1 justify-center pop-in">
+        <div class="glass rounded-3xl p-5 text-center relative overflow-hidden">
+          <div id="end-emoji" class="text-5xl mb-2">🏆</div>
+          <div id="end-subtitle" class="text-xs font-bold text-amber-300 mb-1">نهاية الجولة</div>
+          <h2 id="end-title" class="text-2xl font-black text-white mb-4">فاز اللاعب!</h2>
+
+          <!-- Score Comparison -->
+          <div class="grid grid-cols-3 gap-2 items-center bg-black/30 rounded-2xl p-3.5 border border-white/10 mb-3">
+            <div class="flex flex-col items-center">
+              <span id="end-p1-name" class="text-xs font-bold text-cyan-300 truncate max-w-full">أنت</span>
+              <span id="end-p1-score" class="text-3xl font-black text-white">3</span>
+            </div>
+            <div class="text-xs font-black text-slate-400">VS</div>
+            <div class="flex flex-col items-center">
+              <span id="end-p2-name" class="text-xs font-bold text-pink-400 truncate max-w-full">ترند بوت</span>
+              <span id="end-p2-score" class="text-3xl font-black text-white">2</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center gap-2 text-xs text-slate-300 mb-1">
+            <span>الموضوع:</span>
+            <strong id="end-topic" class="text-white">🦁 حيوانات</strong>
+          </div>
+          <div class="text-xs text-slate-400">
+            مجموع الجولات:
+            <strong id="end-total-wins" class="text-amber-300">1 - 0</strong>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button id="btn-new-topic" type="button" class="btn-primary w-full py-3.5 text-sm">
+            جولة جديدة (موضوع آخر) 🔄
+          </button>
+          <button id="btn-rematch" type="button"
+                  class="w-full py-3 rounded-2xl glass font-extrabold text-sm text-white hover:bg-white/10 active:scale-[0.98] transition">
+            إعادة بنفس الموضوع ⚡
+          </button>
+          <button id="btn-share" type="button"
+                  class="w-full py-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 font-extrabold text-sm text-emerald-300 hover:bg-emerald-500/25 active:scale-[0.98] transition">
+            مشاركة النتيجة 📤
+          </button>
+          <button id="btn-back-home" type="button"
+                  class="w-full py-2.5 rounded-2xl text-xs font-bold text-slate-400 hover:text-white transition">
+            الرجوع للرئيسية
+          </button>
+        </div>
+
+        <!-- Fallback Share Copy Box -->
+        <div id="share-fallback" class="hidden glass rounded-2xl p-3 flex-col gap-2">
+          <div class="text-[11px] font-bold text-slate-300">انسخ النص وشاركه ويا أصحابك:</div>
+          <textarea id="share-textarea" readonly rows="4"
+                    class="w-full rounded-xl bg-black/40 border border-white/15 p-2.5 text-xs text-white focus:outline-none"></textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ ADD CUSTOM QUESTION MODAL ============ -->
+  <div id="modal-add" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-[460px] max-h-[90vh] overflow-y-auto glass rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 border border-white/15 bg-[#12142b]">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-black text-white">➕ إضافة سؤال جديد</h3>
+        <button id="btn-close-add" type="button" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="form-add-q" class="flex flex-col gap-3">
+        <div>
+          <label for="add-topic" class="block text-xs font-bold text-slate-300 mb-1">الموضوع</label>
+          <select id="add-topic" class="w-full rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-cyan-400"></select>
+        </div>
+
+        <div>
+          <label for="add-question" class="block text-xs font-bold text-slate-300 mb-1">نص السؤال</label>
+          <textarea id="add-question" rows="2" maxlength="160" placeholder="مثلاً: شنو أكثر أكلة تحبها بالعراق؟"
+                    class="w-full rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-xs font-bold text-slate-300">الخيارات الأربعة (حدد الإجابة الصحيحة)</span>
+          <div class="flex items-center gap-2">
+            <input type="radio" name="add-correct" value="0" checked class="accent-emerald-400 w-4 h-4 shrink-0" />
+            <input type="text" id="add-opt-0" maxlength="60" placeholder="الخيار 1" class="flex-1 rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2 text-xs font-bold text-white" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="radio" name="add-correct" value="1" class="accent-emerald-400 w-4 h-4 shrink-0" />
+            <input type="text" id="add-opt-1" maxlength="60" placeholder="الخيار 2" class="flex-1 rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2 text-xs font-bold text-white" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="radio" name="add-correct" value="2" class="accent-emerald-400 w-4 h-4 shrink-0" />
+            <input type="text" id="add-opt-2" maxlength="60" placeholder="الخيار 3" class="flex-1 rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2 text-xs font-bold text-white" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="radio" name="add-correct" value="3" class="accent-emerald-400 w-4 h-4 shrink-0" />
+            <input type="text" id="add-opt-3" maxlength="60" placeholder="الخيار 4" class="flex-1 rounded-xl bg-[#0b0c18] border border-white/15 px-3 py-2 text-xs font-bold text-white" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary w-full py-3 text-sm mt-1">حفظ السؤال في ترند 💾</button>
+      </form>
+
+      <!-- Custom Questions List -->
+      <div class="mt-4 pt-3 border-t border-white/10">
+        <div class="text-xs font-bold text-slate-300 mb-2">الأسئلة اللي أضفتها (<span id="custom-list-count">0</span>)</div>
+        <div id="custom-list" class="flex flex-col gap-2 max-h-44 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-white/20 text-white text-xs font-extrabold shadow-2xl whitespace-nowrap max-w-[90vw] truncate"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= TOPICS METADATA ================= */
+      const TOPICS = [
+        { id: 'animals', name: 'حيوانات', emoji: '🦁' },
+        { id: 'food', name: 'أكلات عراقية وعربية', emoji: '🍽️' },
+        { id: 'sports', name: 'رياضة وكرة قدم', emoji: '⚽' },
+        { id: 'general', name: 'معلومات عامة', emoji: '🌍' },
+        { id: 'tech', name: 'سوشل ميديا وتقنية', emoji: '📱' },
+        { id: 'movies', name: 'أفلام ومسلسلات', emoji: '🎬' }
+      ];
+
+      /* ================= BUILT-IN VERIFIED QUESTION BANK (72 QUESTIONS) ================= */
+      const BUILTIN_QUESTIONS = [
+        // 1. حيوانات (12)
+        { id: 'an1', topic: 'animals', q: 'ما هو أضخم حيوان معروف على وجه الأرض؟', opts: ['الحوت الأزرق', 'الفيل الأفريقي', 'الزرافة', 'القرش الأبيض'], ans: 0 },
+        { id: 'an2', topic: 'animals', q: 'ما هو أسرع حيوان بري في العالم؟', opts: ['الأسد', 'الفهد الصياد (الشيتا)', 'الغزال', 'الحصان'], ans: 1 },
+        { id: 'an3', topic: 'animals', q: 'أي طائر يُعد الأكبر في العالم ولا يستطيع الطيران؟', opts: ['النسر', 'البطريق', 'النعامة', 'البجع'], ans: 2 },
+        { id: 'an4', topic: 'animals', q: 'كم عدد قلوب الأخطبوط؟', opts: ['قلب واحد', 'قلبان', 'ثلاثة قلوب', 'أربعة قلوب'], ans: 2 },
+        { id: 'an5', topic: 'animals', q: 'ماذا يخزّن الجمل في سنامه؟', opts: ['الماء فقط', 'الدهون', 'الأملاح', 'الهواء'], ans: 1 },
+        { id: 'an6', topic: 'animals', q: 'ما الغذاء الرئيسي لحيوان الكوالا؟', opts: ['أوراق الخيزران', 'الأسماك', 'أوراق الأوكالبتوس', 'التفاح'], ans: 2 },
+        { id: 'an7', topic: 'animals', q: 'إلى أي فئة ينتمي الدلفين؟', opts: ['الأسماك', 'الزواحف', 'البرمائيات', 'الثدييات'], ans: 3 },
+        { id: 'an8', topic: 'animals', q: 'أي من الطيور التالية لا يستطيع الطيران ولكنه سبّاح ماهر؟', opts: ['البطريق', 'الصقر', 'البومة', 'الحمامة'], ans: 0 },
+        { id: 'an9', topic: 'animals', q: 'أي حيوان مشهور بقدرته على تغيير لون جلده؟', opts: ['الأرنب', 'الحرباء', 'القط', 'السنجاب'], ans: 1 },
+        { id: 'an10', topic: 'animals', q: 'ما الحشرة التي تصنع العسل؟', opts: ['الفراشة', 'النملة', 'النحلة', 'الجرادة'], ans: 2 },
+        { id: 'an11', topic: 'animals', q: 'ما هو الحيوان الثديي الوحيد القادر على الطيران الفعلي؟', opts: ['الخفاش', 'النسر', 'الطاووس', 'السنجاب الطائر'], ans: 0 },
+        { id: 'an12', topic: 'animals', q: 'أي حيوان يمتلك أطول رقبة في العالم؟', opts: ['الفيل', 'الزرافة', 'الجمل', 'الكنغر'], ans: 1 },
+
+        // 2. أكلات عراقية وعربية (12)
+        { id: 'fd1', topic: 'food', q: 'ما هو المكون الأساسي لطبخة «المسگوف» العراقية؟', opts: ['السمك', 'الدجاج', 'اللحم المفروم', 'العدس'], ans: 0 },
+        { id: 'fd2', topic: 'food', q: 'بماذا تشتهر أكلة «الدولمة»؟', opts: ['عجينة محشية بالتمر', 'خضار وورق عنب محشي', 'شوربة عدس', 'سمك مقلي'], ans: 1 },
+        { id: 'fd3', topic: 'food', q: 'من أي مكونات تُحضّر قشرة «الكبة» العراقية غالباً؟', opts: ['الذرة والشوفان', 'البرغل أو التمن (الأرز)', 'الفول', 'الحمص'], ans: 1 },
+        { id: 'fd4', topic: 'food', q: 'ما هو البقولي الرئيسي في أكلة «الباقلاء بالدهن»؟', opts: ['العدس', 'الفول (الباقلاء)', 'الفاصوليا البيضاء', 'البازلاء'], ans: 1 },
+        { id: 'fd5', topic: 'food', q: 'في أي وجبة يُؤكل «الكاهي والقيمر» عادةً في العراق؟', opts: ['العشاء', 'الريوك (الفطور)', 'الغداء', 'منتصف الليل'], ans: 1 },
+        { id: 'fd6', topic: 'food', q: 'من أي لحم يُحضّر «القوزي» العراقي التقليدي غالباً؟', opts: ['لحم الخروف', 'لحم الديك الرومي', 'لحم السمك', 'لحم البط'], ans: 0 },
+        { id: 'fd7', topic: 'food', q: 'ما هو المكون الأساسي لطبخة «البرياني»؟', opts: ['المعكرونة', 'الأرز المتبل (التمن)', 'الخبز', 'البطاطا فقط'], ans: 1 },
+        { id: 'fd8', topic: 'food', q: 'أي حلوى عربية تشتهر بها مدينة نابلس وتُصنع من الجبن والشعيرية أو العجينة؟', opts: ['الكنافة', 'اللقيمات', 'البقلاوة', 'المهلبية'], ans: 0 },
+        { id: 'fd9', topic: 'food', q: 'من ماذا تُصنع «الفلافل» بشكل أساسي في بلاد الشام والعراق؟', opts: ['البطاطا', 'الحمص', 'الأرز', 'الذرة'], ans: 1 },
+        { id: 'fd10', topic: 'food', q: 'ما هي الأكلة الوطنية الأشهر في الأردن وتُطبخ بلبن الجميد؟', opts: ['المنسف', 'المسگوف', 'الهريس', 'البرياني'], ans: 0 },
+        { id: 'fd11', topic: 'food', q: 'ما هي الأكلة الخليجية الأشهر المكونة من أرز متبل ولحم أو دجاج؟', opts: ['الكبسة', 'الكشري', 'التبولة', 'الفتوش'], ans: 0 },
+        { id: 'fd12', topic: 'food', q: 'ما هو المكون الرئيسي في مقبلات «الحمص بطحينة»؟', opts: ['الباذنجان', 'الحمص', 'البندورة', 'الخيار'], ans: 1 },
+
+        // 3. رياضة وكرة قدم (12)
+        { id: 'sp1', topic: 'sports', q: 'كم عدد لاعبي فريق كرة القدم داخل الملعب أثناء المباراة؟', opts: ['9 لاعبين', '10 لاعبين', '11 لاعباً', '12 لاعباً'], ans: 2 },
+        { id: 'sp2', topic: 'sports', q: 'كم دقيقة تبلغ مدة الوقت الأصلي لمباراة كرة القدم؟', opts: ['60 دقيقة', '80 دقيقة', '90 دقيقة', '120 دقيقة'], ans: 2 },
+        { id: 'sp3', topic: 'sports', q: 'ماذا يحدث للاعب كرة القدم إذا حصل على بطاقتين صفراوين في نفس المباراة؟', opts: ['يتحول لحارس', 'يطرد ببطاقة حمراء', 'ينفذ ركلة جزاء', 'لا يحدث شيء'], ans: 1 },
+        { id: 'sp4', topic: 'sports', q: 'كل كم سنة تُقام بطولة كأس العالم لكرة القدم؟', opts: ['سنتين', '3 سنوات', '4 سنوات', '5 سنوات'], ans: 2 },
+        { id: 'sp5', topic: 'sports', q: 'ما هو أكثر منتخب فاز بكأس العالم لكرة القدم (5 مرات)؟', opts: ['ألمانيا', 'الأرجنتين', 'إيطاليا', 'البرازيل'], ans: 3 },
+        { id: 'sp6', topic: 'sports', q: 'أي منتخب فاز بكأس العالم لكرة القدم عام 2022 في قطر؟', opts: ['فرنسا', 'الأرجنتين', 'البرازيل', 'كرواتيا'], ans: 1 },
+        { id: 'sp7', topic: 'sports', q: 'في أي عام حقق منتخب العراق لقب كأس آسيا لكرة القدم؟', opts: ['2004', '2007', '2011', '2015'], ans: 1 },
+        { id: 'sp8', topic: 'sports', q: 'كم لاعباً من كل فريق يكون على أرض الملعب في كرة السلة؟', opts: ['5 لاعبين', '6 لاعبين', '7 لاعبين', '9 لاعبين'], ans: 0 },
+        { id: 'sp9', topic: 'sports', q: 'في لعبة التنس، ماذا تعني كلمة «Love» في النتيجة؟', opts: ['نقطة واحدة', 'صفر', 'تعادل', 'فوز بالشوط'], ans: 1 },
+        { id: 'sp10', topic: 'sports', q: 'كم تبعد نقطة ركلة الجزاء عن خط المرمى في كرة القدم؟', opts: ['9 أمتار', '11 متراً', '15 متراً', '18 متراً'], ans: 1 },
+        { id: 'sp11', topic: 'sports', q: 'ماذا يُسمى تسجيل لاعب واحد لثلاثة أهداف في مباراة واحدة؟', opts: ['سوبر', 'هاتريك', 'دبل', 'بريك'], ans: 1 },
+        { id: 'sp12', topic: 'sports', q: 'كم تبلغ مسافة سباق الماراثون تقريباً؟', opts: ['10 كم', '21 كم', '42 كم', '60 كم'], ans: 2 },
+
+        // 4. معلومات عامة (12)
+        { id: 'ge1', topic: 'general', q: 'ما هي عاصمة العراق؟', opts: ['البصرة', 'بغداد', 'أربيل', 'الموصل'], ans: 1 },
+        { id: 'ge2', topic: 'general', q: 'ما هي عاصمة مصر؟', opts: ['الإسكندرية', 'القاهرة', 'الأقصر', 'أسوان'], ans: 1 },
+        { id: 'ge3', topic: 'general', q: 'ما هي عاصمة فرنسا؟', opts: ['مدريد', 'روما', 'باريس', 'لندن'], ans: 2 },
+        { id: 'ge4', topic: 'general', q: 'أي كوكب يُعرف باسم «الكوكب الأحمر»؟', opts: ['الزهرة', 'المريخ', 'المشتري', 'عطارد'], ans: 1 },
+        { id: 'ge5', topic: 'general', q: 'ما هو أكبر محيط على كوكب الأرض؟', opts: ['المحيط الأطلسي', 'المحيط الهندي', 'المحيط الهادئ', 'المتجمد الشمالي'], ans: 2 },
+        { id: 'ge6', topic: 'general', q: 'ما هي أعلى قمة جبلية في العالم؟', opts: ['جبل كليمنجارو', 'جبل إيفرست', 'جبل طارق', 'جبل هلكرد'], ans: 1 },
+        { id: 'ge7', topic: 'general', q: 'عند أي درجة مئوية يتجمد الماء النقي؟', opts: ['0 درجة', '10 درجات', '50 درجة', '100 درجة'], ans: 0 },
+        { id: 'ge8', topic: 'general', q: 'كم عدد القارات في العالم؟', opts: ['5 قارات', '6 قارات', '7 قارات', '8 قارات'], ans: 2 },
+        { id: 'ge9', topic: 'general', q: 'كم عدد الأيام في السنة العادية (غير الكبيسة)؟', opts: ['360 يوماً', '365 يوماً', '366 يوماً', '354 يوماً'], ans: 1 },
+        { id: 'ge10', topic: 'general', q: 'ما هو العضو المسؤول عن ضخ الدم في جسم الإنسان؟', opts: ['الرئة', 'القلب', 'المعدة', 'الكبد'], ans: 1 },
+        { id: 'ge11', topic: 'general', q: 'ما هو الغاز الأساسي الذي نتنفسه للبقاء على قيد الحياة؟', opts: ['الأوكسجين', 'ثاني أكسيد الكربون', 'الهيليوم', 'النيون'], ans: 0 },
+        { id: 'ge12', topic: 'general', q: 'أيهما أسرع: الضوء أم الصوت؟', opts: ['الصوت', 'الضوء', 'لهما نفس السرعة', 'يعتمد على الوقت'], ans: 1 },
+
+        // 5. سوشل ميديا وتقنية (12)
+        { id: 'tc1', topic: 'tech', q: 'ما هو الرمز المستخدم لصناعة «الهاشتاغ» في السوشل ميديا؟', opts: ['@', '#', '$', '&'], ans: 1 },
+        { id: 'tc2', topic: 'tech', q: 'ما التقنية التي تسمح بالاتصال بالإنترنت لاسلكياً داخل المنزل؟', opts: ['الواي فاي (Wi-Fi)', 'الفلاش ميموري', 'اليو إس بي', 'الكاميرا'], ans: 0 },
+        { id: 'tc3', topic: 'tech', q: 'ما التقنية اللاسلكية المستخدمة لنقل الملفات أو توصيل السماعات لمسافة قصيرة؟', opts: ['GPS', 'Bluetooth', 'HDMI', 'PDF'], ans: 1 },
+        { id: 'tc4', topic: 'tech', q: 'أي جزء في الحاسوب يُلقب بـ «عقل الجهاز»؟', opts: ['المعالج (CPU)', 'الشاشة', 'لوحة المفاتيح', 'الفأرة'], ans: 0 },
+        { id: 'tc5', topic: 'tech', q: 'ما هو اختصار «PDF» في عالم الملفات الرقمية؟', opts: ['صيغة المستندات المحمولة', 'نظام الصور الفورية', 'لغة برمجة ألعاب', 'تطبيق محادثة'], ans: 0 },
+        { id: 'tc6', topic: 'tech', q: 'في أي دولة نشأت رموز «الإيموجي» (Emoji) لأول مرة؟', opts: ['أمريكا', 'اليابان', 'ألمانيا', 'مصر'], ans: 1 },
+        { id: 'tc7', topic: 'tech', q: 'ماذا يُسمى عنوان الموقع الإلكتروني الذي يُكتب في المتصفح؟', opts: ['RAM', 'URL', 'PNG', 'MP3'], ans: 1 },
+        { id: 'tc8', topic: 'tech', q: 'ما الفائدة الأساسية من تفعيل «الوضع الليلي» (Dark Mode)؟', opts: ['إراحة العين في الظلام', 'زيادة سرعة الإنترنت', 'حذف الفيروسات', 'تكبير الخط'], ans: 0 },
+        { id: 'tc9', topic: 'tech', q: 'أي نوع ذاكرة يُعتبر ذاكرة مؤقتة تُفرَّغ عند إطفاء الجهاز؟', opts: ['الذاكرة العشوائية (RAM)', 'القرص الصلب', 'الفلاش', 'بطاقة الذاكرة'], ans: 0 },
+        { id: 'tc10', topic: 'tech', q: 'ماذا نسمي الصورة التي تلتقط ما يظهر على شاشة الموبايل أو الحاسوب؟', opts: ['داونلود', 'لقطة شاشة (Screenshot)', 'هاشتاغ', 'إيموجي'], ans: 1 },
+        { id: 'tc11', topic: 'tech', q: 'ما معنى «النسخ الاحتياطي» (Backup) لبيانات الهاتف؟', opts: ['حذف جميع الصور', 'حفظ نسخة من البيانات لاسترجاعها', 'إعادة تشغيل الهاتف', 'تغيير الخلفية'], ans: 1 },
+        { id: 'tc12', topic: 'tech', q: 'ما هو الرمز المستخدم للإشارة (المنشن) إلى حساب شخص ما في التعليقات؟', opts: ['@', '%', '!', '?'], ans: 0 },
+
+        // 6. أفلام ومسلسلات (12)
+        { id: 'mv1', topic: 'movies', q: 'ما هي الجائزة السينمائية العالمية الأشهر على شكل تمثال ذهبي؟', opts: ['الأوسكار', 'نوبل', 'الكرة الذهبية', 'يوتيوب'], ans: 0 },
+        { id: 'mv2', topic: 'movies', q: 'من هو بطل فيلم الكرتون الشهير «الأسد الملك» (The Lion King)؟', opts: ['نيمو', 'سيمبا', 'شريك', 'وودي'], ans: 1 },
+        { id: 'mv3', topic: 'movies', q: 'في فيلم «حكاية لعبة» (Toy Story)، ما اسم راعي البقر وصديقه رائد الفضاء؟', opts: ['توم وجيري', 'وودي وباز يطير', 'ماريو ولويجي', 'سيمبا وموفاسا'], ans: 1 },
+        { id: 'mv4', topic: 'movies', q: 'من هو مخرج الفيلم الشهير «تايتانيك» (Titanic)؟', opts: ['جيمس كاميرون', 'والت ديزني', 'كريستوفر نولان', 'ستيفن سبيلبرغ'], ans: 0 },
+        { id: 'mv5', topic: 'movies', q: 'ما نوع السمكة التي كان يدور حولها فيلم «البحث عن نيمو»؟', opts: ['سمكة قرش', 'سمكة المهرج', 'حوت', 'دلفين'], ans: 1 },
+        { id: 'mv6', topic: 'movies', q: 'ما اسم مدرسة السحر التي يدرس فيها «هاري بوتر»؟', opts: ['هوغوورتس', 'غوثام', 'واكاندا', 'أتلانتس'], ans: 0 },
+        { id: 'mv7', topic: 'movies', q: 'ما اسم المدينة الخيالية التي يحميها «باتمان» (الرجل الوطواط)؟', opts: ['باريس', 'غوثام', 'طوكيو', 'لندن'], ans: 1 },
+        { id: 'mv8', topic: 'movies', q: 'كيف حصل «سبايدرمان» على قدراته الخارقة؟', opts: ['سقط من السماء', 'لدغته عنكبوت مشع', 'صنع بدلة حديدية', 'شرب إكسير'], ans: 1 },
+        { id: 'mv9', topic: 'movies', q: 'ما هي شخصية «شريك» (Shrek) في سلسلة أفلام الكرتون؟', opts: ['تنين', 'غول أخضر', 'أمير', 'قط'], ans: 1 },
+        { id: 'mv10', topic: 'movies', q: 'في كرتون «توم وجيري»، ما نوع الحيوانين الرئيسيين؟', opts: ['كلب وقط', 'قط وفأر', 'ذئب وأرنب', 'دب ونحلة'], ans: 1 },
+        { id: 'mv11', topic: 'movies', q: 'أين يعيش «سبونج بوب» في قاع البحر؟', opts: ['داخل صخرة', 'داخل أناناسة', 'داخل سفينة', 'داخل صدفة'], ans: 1 },
+        { id: 'mv12', topic: 'movies', q: 'ما الكلمة التي يقولها المخرج عادةً لبدء تصوير المشهد؟', opts: ['أكشن (Action)', 'كوميديا', 'بريك', 'نهاية'], ans: 0 }
+      ];
+
+      /* ================= STORAGE KEYS ================= */
+      const LS_CUSTOM = 'trend_cards_custom_q_v1';
+      const LS_STATS = 'trend_cards_stats_v1';
+
+      /* ================= STATE ================= */
+      const state = {
+        soundOn: true,
+        mode: 'bot',        // 'bot' | 'friend'
+        difficulty: 'medium', // 'easy' | 'medium' | 'hard'
+        selectedTopic: 'random', // 'random' | topic.id
+        timerEnabled: true,
+        p1Name: 'أنت',
+        p2Name: 'ترند بوت',
+        roundNumber: 1,
+        currentTopic: 'animals',
+        p1Wins: 0,
+        p2Wins: 0,
+        p1Score: 0,
+        p2Score: 0,
+        turnIndex: 0,       // 0..5 for normal round, increments on golden tie-breaker
+        activePlayer: 0,    // 0 = P1, 1 = P2/Bot
+        isGolden: false,
+        goldenTurnsInPair: 0,
+        currentCard: null,  // { q, opts, ans, topic }
+        cardFlipped: false,
+        answered: false,
+        timerRemaining: 15,
+        timerInterval: null,
+        botTimeout: null,
+        usedIds: {},        // { topicId: Set(...) }
+        customQuestions: [],
+        stats: { totalRounds: 0 }
+      };
+
+      /* ================= SOUND ENGINE (WEB AUDIO API) ================= */
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+        try {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const t = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + duration + 0.02);
+        } catch (_) {}
+      }
+
+      const SFX = {
+        flip() { playTone(520, 0.08, 'triangle', 0.07); playTone(740, 0.09, 'triangle', 0.05, 0.05); },
+        correct() { playTone(523.25, 0.14, 'sine', 0.1); playTone(659.25, 0.16, 'sine', 0.1, 0.08); playTone(783.99, 0.24, 'sine', 0.1, 0.16); },
+        wrong() { playTone(210, 0.18, 'sawtooth', 0.06); playTone(165, 0.25, 'sawtooth', 0.06, 0.12); },
+        tick() { playTone(880, 0.04, 'sine', 0.03); },
+        win() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.28, 'triangle', 0.09, i * 0.11));
+        }
+      };
+
+      /* ================= CONFETTI ================= */
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiRaf = null;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti() {
+        const colors = ['#00d4ff', '#ff3e6c', '#fbbf24', '#10b981', '#a78bfa', '#ffffff'];
+        confettiParticles = Array.from({ length: 75 }, () => ({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 120,
+          w: 6 + Math.random() * 6,
+          h: 8 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        }));
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        const step = () => {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiParticles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vr;
+            p.vy += 0.06;
+            if (p.y > confettiCanvas.height + 20) p.life = 0;
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            confettiCtx.restore();
+          });
+          confettiParticles = confettiParticles.filter(p => p.life > 0);
+          if (confettiParticles.length > 0) {
+            confettiRaf = requestAnimationFrame(step);
+          } else {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        };
+        confettiRaf = requestAnimationFrame(step);
+      }
+
+      /* ================= HELPERS ================= */
+      const $ = id => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+      }
+
+      function loadStorage() {
+        try {
+          const cq = localStorage.getItem(LS_CUSTOM);
+          if (cq) state.customQuestions = JSON.parse(cq) || [];
+        } catch (_) { state.customQuestions = []; }
+        try {
+          const st = localStorage.getItem(LS_STATS);
+          if (st) state.stats = Object.assign({ totalRounds: 0 }, JSON.parse(st));
+        } catch (_) {}
+      }
+
+      function saveCustomQuestions() {
+        try { localStorage.setItem(LS_CUSTOM, JSON.stringify(state.customQuestions)); } catch (_) {}
+      }
+
+      function saveStats() {
+        try { localStorage.setItem(LS_STATS, JSON.stringify(state.stats)); } catch (_) {}
+      }
+
+      function getTopicMeta(id) {
+        return TOPICS.find(t => t.id === id) || TOPICS[0];
+      }
+
+      function getAllQuestionsForTopic(topicId) {
+        const built = BUILTIN_QUESTIONS.filter(q => q.topic === topicId);
+        const cust = state.customQuestions.filter(q => q.topic === topicId);
+        return built.concat(cust);
+      }
+
+      function pickQuestion(topicId) {
+        const pool = getAllQuestionsForTopic(topicId);
+        if (!state.usedIds[topicId]) state.usedIds[topicId] = new Set();
+        let available = pool.filter(q => !state.usedIds[topicId].has(q.id));
+        if (available.length === 0) {
+          state.usedIds[topicId].clear();
+          available = pool;
+        }
+        const raw = available[Math.floor(Math.random() * available.length)];
+        state.usedIds[topicId].add(raw.id);
+
+        // Shuffle options safely while tracking correct index
+        const indexed = raw.opts.map((text, idx) => ({ text, isCorrect: idx === raw.ans }));
+        for (let i = indexed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+        }
+        return {
+          id: raw.id,
+          topic: raw.topic,
+          q: raw.q,
+          opts: indexed.map(o => o.text),
+          ans: indexed.findIndex(o => o.isCorrect)
+        };
+      }
+
+      function clearTimers() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+        if (state.botTimeout) {
+          clearTimeout(state.botTimeout);
+          state.botTimeout = null;
+        }
+      }
+
+      /* ================= SCREEN SWITCHING ================= */
+      function showScreen(name) {
+        ['home', 'game', 'end'].forEach(s => {
+          const el = $('screen-' + s);
+          if (s === name) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+        $('btn-home').classList.toggle('hidden', name === 'home');
+      }
+
+      /* ================= RENDER HOME ================= */
+      function renderTopics() {
+        const grid = $('topics-grid');
+        grid.innerHTML = '';
+
+        const totalAll = BUILTIN_QUESTIONS.length + state.customQuestions.length;
+        const makeChip = (id, emoji, name, count) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'topic-chip' + (state.selectedTopic === id ? ' active' : '');
+          btn.innerHTML = `
+            <span class="text-xl shrink-0">${emoji}</span>
+            <div class="min-w-0 leading-tight">
+              <div class="text-xs font-extrabold text-white truncate">${name}</div>
+              <div class="text-[10px] text-slate-400">${count} سؤال</div>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedTopic = id;
+            renderTopics();
+          });
+          return btn;
+        };
+
+        grid.appendChild(makeChip('random', '🎲', 'عشوائي', totalAll));
+        TOPICS.forEach(t => {
+          const c = getAllQuestionsForTopic(t.id).length;
+          grid.appendChild(makeChip(t.id, t.emoji, t.name, c));
+        });
+
+        // Populate Add Modal select
+        const sel = $('add-topic');
+        sel.innerHTML = TOPICS.map(t => `<option value="${t.id}">${t.emoji} ${t.name}</option>`).join('');
+
+        // Update stats bar
+        $('stat-rounds').textContent = state.stats.totalRounds;
+        $('stat-custom').textContent = state.customQuestions.length;
+      }
+
+      function renderModeUI() {
+        const isBot = state.mode === 'bot';
+        $('mode-bot').className = 'p-3 rounded-2xl border text-center font-extrabold text-sm transition flex items-center justify-center gap-1.5 ' +
+          (isBot ? 'bg-pink-500/20 border-pink-400 text-white' : 'bg-white/5 border-white/10 text-slate-300');
+        $('mode-friend').className = 'p-3 rounded-2xl border text-center font-extrabold text-sm transition flex items-center justify-center gap-1.5 ' +
+          (!isBot ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-white/5 border-white/10 text-slate-300');
+
+        $('difficulty-wrap').classList.toggle('hidden', !isBot);
+        const p2Input = $('input-p2');
+        if (isBot) {
+          p2Input.value = 'ترند بوت';
+          p2Input.disabled = true;
+        } else {
+          if (p2Input.value === 'ترند بوت') p2Input.value = 'اللاعب 2';
+          p2Input.disabled = false;
+        }
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          const active = btn.dataset.diff === state.difficulty;
+          btn.className = 'diff-btn py-2 rounded-xl border text-xs font-bold transition ' +
+            (active ? 'bg-amber-400/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/10 text-slate-300');
+        });
+      }
+
+      function renderTimerToggle() {
+        const btn = $('btn-timer-toggle');
+        btn.setAttribute('aria-checked', String(state.timerEnabled));
+        btn.className = 'w-12 h-7 rounded-full p-1 transition flex items-center ' +
+          (state.timerEnabled ? 'bg-emerald-500 justify-start' : 'bg-slate-600 justify-end');
+      }
+
+      /* ================= MATCH & ROUND LOGIC ================= */
+      function startNewMatchFromHome() {
+        ensureAudio();
+        const p1 = $('input-p1').value.trim() || 'أنت';
+        const p2 = state.mode === 'bot' ? 'ترند بوت' : ($('input-p2').value.trim() || 'اللاعب 2');
+        state.p1Name = p1;
+        state.p2Name = p2;
+        state.roundNumber = 1;
+        state.p1Wins = 0;
+        state.p2Wins = 0;
+        startRound(state.selectedTopic === 'random' ? null : state.selectedTopic);
+      }
+
+      function startRound(forcedTopicId) {
+        clearTimers();
+        const topicId = forcedTopicId || TOPICS[Math.floor(Math.random() * TOPICS.length)].id;
+        state.currentTopic = topicId;
+        state.p1Score = 0;
+        state.p2Score = 0;
+        state.turnIndex = 0;
+        state.activePlayer = 0;
+        state.isGolden = false;
+        state.goldenTurnsInPair = 0;
+        state.answered = false;
+        state.cardFlipped = false;
+
+        $('tie-banner').classList.add('hidden');
+        $('tie-banner').classList.remove('flex');
+        $('share-fallback').classList.add('hidden');
+        $('share-fallback').classList.remove('flex');
+
+        showScreen('game');
+        prepareTurnCard();
+      }
+
+      function updateScoreboard() {
+        const meta = getTopicMeta(state.currentTopic);
+        $('sb-p1-name').textContent = state.p1Name;
+        $('sb-p2-name').textContent = state.p2Name;
+        $('sb-p1-score').textContent = state.p1Score;
+        $('sb-p2-score').textContent = state.p2Score;
+        $('sb-p1-wins').textContent = state.p1Wins;
+        $('sb-p2-wins').textContent = state.p2Wins;
+        $('sb-round').textContent = `الجولة ${state.roundNumber}`;
+        $('sb-topic').textContent = `${meta.emoji} ${meta.name}`;
+
+        if (state.isGolden) {
+          $('sb-progress').textContent = 'سؤال ذهبي ⚡';
+        } else {
+          const qNum = Math.floor(state.turnIndex / 2) + 1;
+          $('sb-progress').textContent = `سؤال ${Math.min(qNum, 3)} من 3`;
+        }
+
+        const renderDots = (elId, score, color) => {
+          const el = $(elId);
+          el.innerHTML = '';
+          for (let i = 0; i < 3; i++) {
+            const d = document.createElement('span');
+            d.className = 'w-2 h-2 rounded-full transition';
+            d.style.background = i < score ? color : 'rgba(255,255,255,0.16)';
+            el.appendChild(d);
+          }
+        };
+        renderDots('sb-p1-dots', state.p1Score, '#00d4ff');
+        renderDots('sb-p2-dots', state.p2Score, '#ff3e6c');
+
+        $('sb-p1').classList.toggle('glow-p1', state.activePlayer === 0);
+        $('sb-p2').classList.toggle('glow-p2', state.activePlayer === 1);
+      }
+
+      function prepareTurnCard() {
+        clearTimers();
+        state.cardFlipped = false;
+        state.answered = false;
+        state.currentCard = pickQuestion(state.currentTopic);
+
+        const meta = getTopicMeta(state.currentTopic);
+        const card3d = $('card-3d');
+        card3d.classList.remove('is-flipped', 'shake');
+        $('btn-next-turn').classList.add('hidden');
+        $('q-feedback').classList.add('hidden');
+
+        $('deck-emoji').textContent = state.isGolden ? '⚡' : meta.emoji;
+        $('deck-topic-name').textContent = state.isGolden ? 'سؤال ذهبي فاصل' : `بطاقة ${meta.name}`;
+
+        updateScoreboard();
+
+        const isBotTurn = state.mode === 'bot' && state.activePlayer === 1;
+        const activeName = state.activePlayer === 0 ? state.p1Name : state.p2Name;
+        const banner = $('turn-banner');
+        banner.className = 'rounded-2xl px-3.5 py-2.5 glass border text-center font-extrabold text-sm flex items-center justify-center gap-2 transition ' +
+          (state.isGolden ? 'glow-gold text-amber-300' : state.activePlayer === 0 ? 'glow-p1 text-cyan-200' : 'glow-p2 text-pink-200');
+
+        if (isBotTurn) {
+          $('turn-text').textContent = `دور ${activeName} — يسحب بطاقته... 🤖`;
+          $('deck-prompt').innerHTML = '<span>🤖</span> ترند بوت يفكر...';
+          state.botTimeout = setTimeout(() => {
+            flipCurrentCard(true);
+          }, 750);
+        } else {
+          $('turn-text').textContent = state.isGolden
+            ? `⚡ سؤال ذهبي: دور ${activeName} — اسحب بطاقتك!`
+            : `دور ${activeName} — اسحب بطاقتك!`;
+          $('deck-prompt').innerHTML = '<span>👆</span> اضغط لسحب البطاقة';
+        }
+      }
+
+      function flipCurrentCard(isBotTurn = false) {
+        if (state.cardFlipped) return;
+        state.cardFlipped = true;
+        SFX.flip();
+
+        const c = state.currentCard;
+        const qNum = state.isGolden ? 'ذهبي ⚡' : `سؤال ${Math.floor(state.turnIndex / 2) + 1}`;
+        $('q-badge').textContent = qNum;
+        $('q-text').textContent = c.q;
+
+        const optsWrap = $('q-options');
+        optsWrap.innerHTML = '';
+        const letters = ['أ', 'ب', 'ج', 'د'];
+        c.opts.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.dataset.idx = idx;
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-lg bg-white/10 text-[11px] font-black flex items-center justify-center shrink-0">${letters[idx]}</span>
+            <span class="flex-1">${optText}</span>
+          `;
+          if (!isBotTurn) {
+            btn.addEventListener('click', () => handleAnswer(idx, false));
+          } else {
+            btn.disabled = true;
+          }
+          optsWrap.appendChild(btn);
+        });
+
+        // Timer UI
+        const showTimer = state.timerEnabled && !isBotTurn;
+        $('timer-pill').classList.toggle('hidden', !showTimer);
+        $('timer-bar-wrap').classList.toggle('hidden', !showTimer);
+
+        $('card-3d').classList.add('is-flipped');
+
+        if (isBotTurn) {
+          $('turn-text').textContent = `دور ${state.p2Name} — يفكر بالإجابة...`;
+          state.botTimeout = setTimeout(() => {
+            const acc = state.difficulty === 'easy' ? 0.45 : state.difficulty === 'hard' ? 0.9 : 0.7;
+            let chosenIdx;
+            if (Math.random() < acc) {
+              chosenIdx = c.ans;
+            } else {
+              const wrongs = [0, 1, 2, 3].filter(i => i !== c.ans);
+              chosenIdx = wrongs[Math.floor(Math.random() * wrongs.length)];
+            }
+            handleAnswer(chosenIdx, false, true);
+          }, 1250);
+        } else if (state.timerEnabled) {
+          startCountdown();
+        }
+      }
+
+      function startCountdown() {
+        state.timerRemaining = 15;
+        $('timer-sec').textContent = '15';
+        $('timer-bar').style.width = '100%';
+        const start = Date.now();
+        const totalMs = 15000;
+        let lastSec = 15;
+
+        state.timerInterval = setInterval(() => {
+          const elapsed = Date.now() - start;
+          const rem = Math.max(0, totalMs - elapsed);
+          const sec = Math.ceil(rem / 1000);
+          $('timer-sec').textContent = sec;
+          $('timer-bar').style.width = (rem / totalMs * 100) + '%';
+
+          if (sec < lastSec && sec <= 4 && sec > 0) {
+            SFX.tick();
+          }
+          lastSec = sec;
+
+          if (rem <= 0) {
+            clearTimers();
+            handleAnswer(-1, true);
+          }
+        }, 100);
+      }
+
+      function handleAnswer(selectedIdx, isTimeout, isBot = false) {
+        if (state.answered) return;
+        state.answered = true;
+        clearTimers();
+
+        const c = state.currentCard;
+        const isCorrect = selectedIdx === c.ans;
+        const btns = Array.from($('q-options').querySelectorAll('button'));
+
+        btns.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === c.ans) {
+            btn.classList.add('option-correct');
+          } else if (idx === selectedIdx && !isCorrect) {
+            btn.classList.add('option-wrong');
+          } else {
+            btn.classList.add('option-dim');
+          }
+        });
+
+        const fb = $('q-feedback');
+        fb.classList.remove('hidden');
+
+        if (isTimeout) {
+          SFX.wrong();
+          $('card-3d').classList.add('shake');
+          fb.className = 'mt-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center pop-in bg-rose-500/20 border border-rose-400/50 text-rose-200';
+          fb.textContent = 'خلص الوقت! الإجابة الصحيحة موضحة بالأخضر ⏱️';
+        } else if (isCorrect) {
+          SFX.correct();
+          if (state.activePlayer === 0) state.p1Score += 1;
+          else state.p2Score += 1;
+          fb.className = 'mt-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center pop-in bg-emerald-500/20 border border-emerald-400/50 text-emerald-200';
+          fb.textContent = isBot
+            ? `${state.p2Name} جاوب صح! +1 نقطة 🤖`
+            : 'إجابة صحيحة! +1 نقطة 🔥';
+        } else {
+          SFX.wrong();
+          $('card-3d').classList.add('shake');
+          fb.className = 'mt-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center pop-in bg-rose-500/20 border border-rose-400/50 text-rose-200';
+          fb.textContent = isBot
+            ? `${state.p2Name} أخطأ بالإجابة! راحت عليه 😅`
+            : 'راحت عليك! الإجابة الصحيحة موضحة بالأخضر';
+        }
+
+        updateScoreboard();
+
+        // Check next action label
+        const isLastNormal = !state.isGolden && state.turnIndex >= 5;
+        const isEndOfGoldenPair = state.isGolden && state.goldenTurnsInPair === 1;
+        $('next-turn-label').textContent = (isLastNormal || isEndOfGoldenPair) ? 'عرض النتيجة' : 'البطاقة التالية';
+        $('btn-next-turn').classList.remove('hidden');
+      }
+
+      function advanceTurn() {
+        $('btn-next-turn').classList.add('hidden');
+
+        if (state.isGolden) {
+          if (state.goldenTurnsInPair === 0) {
+            state.goldenTurnsInPair = 1;
+            state.activePlayer = 1;
+            prepareTurnCard();
+          } else {
+            if (state.p1Score !== state.p2Score) {
+              finishRound();
+            } else {
+              // Another golden pair on tie
+              state.goldenTurnsInPair = 0;
+              state.activePlayer = 0;
+              showToast('بعدكم متعادلين! سؤال ذهبي جديد ⚡');
+              prepareTurnCard();
+            }
+          }
+          return;
+        }
+
+        if (state.turnIndex >= 5) {
+          if (state.p1Score === state.p2Score) {
+            // Ask for Tie-breaker
+            $('tie-banner').classList.remove('hidden');
+            $('tie-banner').classList.add('flex');
+            return;
+          }
+          finishRound();
+          return;
+        }
+
+        state.turnIndex += 1;
+        state.activePlayer = state.turnIndex % 2;
+        prepareTurnCard();
+      }
+
+      function finishRound() {
+        clearTimers();
+        state.stats.totalRounds += 1;
+        saveStats();
+
+        const meta = getTopicMeta(state.currentTopic);
+        let title = 'تعادل!';
+        let emoji = '🤝';
+        let subtitle = 'مواجهة متكافئة';
+
+        if (state.p1Score > state.p2Score) {
+          state.p1Wins += 1;
+          title = `فاز ${state.p1Name}!`;
+          emoji = '🏆';
+          subtitle = 'مبروك الفوز بالجولة';
+          SFX.win();
+          launchConfetti();
+        } else if (state.p2Score > state.p1Score) {
+          state.p2Wins += 1;
+          title = `فاز ${state.p2Name}!`;
+          emoji = state.mode === 'bot' ? '🤖' : '🏆';
+          subtitle = state.mode === 'bot' ? 'المرة الجاية تعوّضها!' : 'مبروك الفوز بالجولة';
+          SFX.win();
+          launchConfetti();
+        }
+
+        $('end-emoji').textContent = emoji;
+        $('end-subtitle').textContent = subtitle;
+        $('end-title').textContent = title;
+        $('end-p1-name').textContent = state.p1Name;
+        $('end-p2-name').textContent = state.p2Name;
+        $('end-p1-score').textContent = state.p1Score;
+        $('end-p2-score').textContent = state.p2Score;
+        $('end-topic').textContent = `${meta.emoji} ${meta.name}`;
+        $('end-total-wins').textContent = `${state.p1Wins} - ${state.p2Wins}`;
+
+        renderTopics();
+        showScreen('end');
+      }
+
+      /* ================= CUSTOM QUESTIONS MODAL ================= */
+      function renderCustomList() {
+        const list = $('custom-list');
+        $('custom-list-count').textContent = state.customQuestions.length;
+        if (state.customQuestions.length === 0) {
+          list.innerHTML = '<div class="text-xs text-slate-400 text-center py-2">ما ضايف أسئلة بعد — جرّب تضيف أول سؤال!</div>';
+          return;
+        }
+        list.innerHTML = '';
+        state.customQuestions.slice().reverse().forEach(item => {
+          const meta = getTopicMeta(item.topic);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-black/30 border border-white/10 rounded-xl px-3 py-2';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-[10px] text-cyan-300 font-bold">${meta.emoji} ${meta.name}</div>
+              <div class="text-xs text-white font-bold truncate">${item.q}</div>
+            </div>
+            <button type="button" class="text-rose-400 text-xs font-extrabold px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 shrink-0">حذف</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            state.customQuestions = state.customQuestions.filter(q => q.id !== item.id);
+            saveCustomQuestions();
+            renderCustomList();
+            renderTopics();
+            showToast('تم حذف السؤال');
+          });
+          list.appendChild(row);
+        });
+      }
+
+      /* ================= SHARE RESULT ================= */
+      function shareResult() {
+        const meta = getTopicMeta(state.currentTopic);
+        const text = `لعبت «ترند - تحدي البطاقات» 🔥\nالموضوع: ${meta.emoji} ${meta.name}\nالنتيجة: ${state.p1Name} (${state.p1Score}) - (${state.p2Score}) ${state.p2Name}\nأتحداك تكسر النتيجة!`;
+        const fallback = $('share-fallback');
+        $('share-textarea').value = text;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('تم نسخ النتيجة! شاركها ويا أصحابك 📤');
+          }).catch(() => {
+            fallback.classList.remove('hidden');
+            fallback.classList.add('flex');
+            $('share-textarea').select();
+            try { document.execCommand('copy'); showToast('تم نسخ النتيجة! 📤'); } catch (_) {}
+          });
+        } else {
+          fallback.classList.remove('hidden');
+          fallback.classList.add('flex');
+          $('share-textarea').select();
+          try { document.execCommand('copy'); showToast('تم نسخ النتيجة! 📤'); } catch (_) {}
+        }
+      }
+
+      /* ================= EVENT LISTENERS ================= */
+      $('btn-sound').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        $('btn-sound').textContent = state.soundOn ? '🔊' : '🔇';
+        if (state.soundOn) ensureAudio();
+      });
+
+      $('btn-home').addEventListener('click', () => {
+        clearTimers();
+        showScreen('home');
+      });
+
+      $('btn-back-home').addEventListener('click', () => {
+        clearTimers();
+        showScreen('home');
+      });
+
+      document.querySelectorAll('[data-coming-soon]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showToast(`${btn.dataset.comingSoon}: قيد التطوير — قريباً بتحديث ترند!`);
+        });
+      });
+
+      $('mode-bot').addEventListener('click', () => { state.mode = 'bot'; renderModeUI(); });
+      $('mode-friend').addEventListener('click', () => { state.mode = 'friend'; renderModeUI(); });
+
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.dataset.diff;
+          renderModeUI();
+        });
+      });
+
+      $('btn-timer-toggle').addEventListener('click', () => {
+        state.timerEnabled = !state.timerEnabled;
+        renderTimerToggle();
+      });
+
+      $('btn-start').addEventListener('click', startNewMatchFromHome);
+
+      $('btn-reset-stats').addEventListener('click', () => {
+        state.stats = { totalRounds: 0 };
+        saveStats();
+        renderTopics();
+        showToast('تم تصفير الإحصائيات');
+      });
+
+      $('card-front').addEventListener('click', () => {
+        const isBotTurn = state.mode === 'bot' && state.activePlayer === 1;
+        if (!isBotTurn) flipCurrentCard(false);
+      });
+
+      $('btn-next-turn').addEventListener('click', advanceTurn);
+
+      $('btn-golden-yes').addEventListener('click', () => {
+        $('tie-banner').classList.add('hidden');
+        $('tie-banner').classList.remove('flex');
+        state.isGolden = true;
+        state.goldenTurnsInPair = 0;
+        state.activePlayer = 0;
+        prepareTurnCard();
+      });
+
+      $('btn-golden-no').addEventListener('click', () => {
+        $('tie-banner').classList.add('hidden');
+        $('tie-banner').classList.remove('flex');
+        finishRound();
+      });
+
+      $('btn-new-topic').addEventListener('click', () => {
+        state.roundNumber += 1;
+        const others = TOPICS.filter(t => t.id !== state.currentTopic);
+        const nextTopic = others[Math.floor(Math.random() * others.length)].id;
+        startRound(nextTopic);
+      });
+
+      $('btn-rematch').addEventListener('click', () => {
+        state.roundNumber += 1;
+        startRound(state.currentTopic);
+      });
+
+      $('btn-share').addEventListener('click', shareResult);
+
+      // Modal Add Question
+      $('btn-open-add').addEventListener('click', () => {
+        renderCustomList();
+        $('modal-add').classList.remove('hidden');
+      });
+      $('btn-close-add').addEventListener('click', () => {
+        $('modal-add').classList.add('hidden');
+      });
+      $('modal-add').addEventListener('click', (e) => {
+        if (e.target === $('modal-add')) $('modal-add').classList.add('hidden');
+      });
+
+      $('form-add-q').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const topic = $('add-topic').value;
+        const q = $('add-question').value.trim();
+        const opts = [0, 1, 2, 3].map(i => $('add-opt-' + i).value.trim());
+        const ans = Number(document.querySelector('input[name="add-correct"]:checked').value);
+
+        if (!q || opts.some(o => !o)) {
+          showToast('رجاءً اكتب السؤال والخيارات الأربعة كاملة');
+          return;
+        }
+
+        state.customQuestions.push({
+          id: 'cust_' + Date.now(),
+          topic,
+          q,
+          opts,
+          ans
+        });
+        saveCustomQuestions();
+        $('add-question').value = '';
+        [0, 1, 2, 3].forEach(i => $('add-opt-' + i).value = '');
+        renderCustomList();
+        renderTopics();
+        showToast('تم حفظ سؤالك! يدخل باللعب فوراً 🎉');
+      });
+
+      /* ================= INIT ================= */
+      loadStorage();
+      renderModeUI();
+      renderTimerToggle();
+      renderTopics();
+      showScreen('home');
+    })();
+  </script>
+</body>
+</html>
